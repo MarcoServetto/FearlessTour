@@ -27,7 +27,7 @@ public final class TourHelper{
     System.setProperty(JavacTool.launcherKey, JavacTool.consoleKey);
   }
   private static Path appDir(){
-    var artefactRoot= ResolveResource.stLibPath.getParent().resolve("fearlessArtefact");
+    var artefactRoot= ResolveResource.stLibPath.getParent().getParent().resolve("out", "deploy", "fearless");
     var found= Fs.walk(artefactRoot, s -> s
       .filter(Files::isDirectory)
       .filter(p -> p.getFileName().toString().equals(JavacTool.deployedModsDirName))
