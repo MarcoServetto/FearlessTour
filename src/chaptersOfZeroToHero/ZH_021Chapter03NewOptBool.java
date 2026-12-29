@@ -112,7 +112,7 @@ Next we are going to see some new methods. They all either come from `DataType` 
   .assertFalse: Void -> this.assertEq False;
 
   .info -> Infos.msg(this.str); //methods from DataType here and below
-  .close -> this;
+  .self -> this;
   .hash -> this.imm?{ .then->1; .else->0 };
   .cmp a, b -> a.imm?{
     .then->b.imm?{ .then->{::.eq}; .else->{::.gt} };
@@ -138,7 +138,7 @@ How does this work?
 
   Methods `.assertTrue`/`.assertFalse` are implemented on top of `DataType.assertEq`.
 
-- `.info`, `.close`, `.hash` and `.cmp` are methods from `DataType` to represent the boolean in a serialisable format and to allow booleans to be compared and organised into data structures.
+- `.info`, `.self`, `.hash` and `.cmp` are methods from `DataType` to represent the boolean in a serialisable format and to allow booleans to be compared and organised into data structures.
 
 ````
 True:Bool{
@@ -303,7 +303,7 @@ Here below you can see the other `Opt[E]` methods. Note how `.info`, `.imm` and 
       .some eb -> by#ea <=> (by#eb);
       }
     };
-  .close->this;
+  .self->this;
   }
 ````
 
@@ -413,7 +413,7 @@ Bool:Sealed,DataType[Bool,Bool]{
   .assertFalse: Void -> this.assertEq False;
 
   .info -> Infos.msg(this.str); //other methods from DataType here and below
-  .close -> this; //methods from DataType
+  .self -> this; //methods from DataType
   .hash -> this.imm?{ .then->1; .else->0 };
   .cmp a, b -> a.imm?{
     .then->b.imm?{ .then->{::.eq}; .else->{::.gt} };
@@ -480,7 +480,7 @@ Opt[E:*]: _Opt[E]{
       .some eb -> by#ea <=> (by#eb);
       }
     };
-  .close->this;
+  .self->this;
   }
 _Opt[E:*]:DataType[Opt[E],Opt[imm E],E,imm E]{
   mut  .match[R:**](mut OptMatch[E, R]): R;

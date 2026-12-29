@@ -381,18 +381,18 @@ In the code `this.cmp(this,other)#{...};` we use `this` twice: the first time as
 And the type system does not see any connection between `T` and `Order[T]`.
 The code used to work in `Point` because `Point` implements `Order[Point]`; thus in the context of `Point`, `self` was both a `Point` and an `Order[Point]`.
 
-We can solve this type limitation by adding a `.close` method:
+We can solve this type limitation by adding a `.self` method:
 
 ````
 Order[T]:{
   read .cmp(t0: read T, t1: read T): Order;
-  read .close: read T; /// convert 'this' from type 'Order[T]' to type 'T'
-  read ==(other: read T): Bool -> this.cmp(this.close,other)#{.lt->False; .eq->True; .gt->False;};
+  read .self: read T; /// convert 'this' from type 'Order[T]' to type 'T'
+  read ==(other: read T): Bool -> this.cmp(this.self,other)#{.lt->False; .eq->True; .gt->False;};
   }
 Points:{#(x: Nat, y: Nat): Point -> Point: Order[Point]{ 'self
   .x: Nat -> x; .y: Nat -> y;
   .cmp t0, t1 -> ...;
-  .close->self;
+  .self->self;
   }}
 ````
 Now we can implement `==` on `Order[T]` and `Point` will automatically get an `==` method.
@@ -410,15 +410,15 @@ But... those components implement `Order[T]` too, so we could call `.cmp` direct
 ````
 Order[T]:{
   read .cmp(t0: read T, t1: read T): Order;
-  read .close: read T; /// convert 'this' from type 'Order[T]' to type 'T'
-  read ==(other: read T): Bool -> this.cmp(this.close,other)#{.lt->False; .eq->True; .gt->False;};
+  read .self: read T; /// convert 'this' from type 'Order[T]' to type 'T'
+  read ==(other: read T): Bool -> this.cmp(this.self,other)#{.lt->False; .eq->True; .gt->False;};
   //and 5 more methods !=,<,>,<=,>= implemented using .cmp
   }
 Points:{#(x: Nat, y: Nat): Point -> Point: Order[Point]{ 'self
   read .x: Nat -> x;
   read .y: Nat -> y;
   .cmp t0, t1 -> t0.x.cmp(t0.x,t1.x)#{.lt->{::.lt}; .gt->{::.gt}; .eq->t0.y.cmp(t0.y,t1.y)};
-  .close->self;
+  .self->self;
   }}
 ````
 This is better, but having to pass `t0.x` and `t0.y` twice is still a repetition, and the delegation `.lt->{::.lt}; .gt->{::.gt};` is redundant.
@@ -431,17 +431,17 @@ Order:{
   }
 Order[T]:{
   read .cmp(t0: read T, t1: read T): Order;
-  read .close: read T; /// convert 'this' from type 'Order[T]' to type 'T'
+  read .self: read T; /// convert 'this' from type 'Order[T]' to type 'T'
   read <=>(other: read Order[T]): Order ->
-    this.cmp(this.close, other.close);
-  read ==(other: read T): Bool -> this.cmp(this.close,other)#{.lt->False; .eq->True; .gt->False;};
+    this.cmp(this.self, other.self);
+  read ==(other: read T): Bool -> this.cmp(this.self,other)#{.lt->False; .eq->True; .gt->False;};
   //and 5 more methods !=,<,>,<=,>= implemented using .cmp
   }
 Points:{#(x: Nat, y: Nat): Point -> Point: Order[Point]{ 'self
   read .x: Nat -> x;
   read .y: Nat -> y;
   .cmp t0, t1 -> t0.x <=> (t1.x) && {t0.y <=> (t1.y)};
-  .close->self;
+  .self->self;
   }}
 ````
 And here we have it.
@@ -472,7 +472,7 @@ The parameter of `.max` could logically be just of type `F[E,Order[E]]`, but to 
 OrderBy[T,K]:{ #(read T): read Order[K]; }
 OrderBy[T]:OrderBy[T,T]{
   .cmp(t0: read T, t1: read T): Order;
-  # t -> { .close -> t; .cmp t0,t1 -> this.cmp(t0,t1) };
+  # t -> { .self -> t; .cmp t0,t1 -> this.cmp(t0,t1) };
 }
 ````
 Those two types are designed to cooperate well with the type inference and syntactic sugar.
@@ -520,12 +520,12 @@ OlderLonger:OrderBy[Person]{ p1,p2 -> p1.age <=> (p2.age) && {p1.name.size <=> (
 ````
 Order[T]:{
   ...
-  read <=>(other: read Order[T]): Order -> this.cmp(this.close, other.close);
-  read <=>[K](other: read T, by: OrderBy[T,K]): Order -> by#(this.close) <=> (by#other);
+  read <=>(other: read Order[T]): Order -> this.cmp(this.self, other.self);
+  read <=>[K](other: read T, by: OrderBy[T,K]): Order -> by#(this.self) <=> (by#other);
   }
 ````
 The first version compares two values of type `T` using the `.cmp` of `T`.
-The second version does not use the `.cmp` of `T` at all: `by` turns both `this.close` and `other` into keys of type `Order[K]`, and the two keys are compared with the first version of `<=>`.
+The second version does not use the `.cmp` of `T` at all: `by` turns both `this.self` and `other` into keys of type `Order[K]`, and the two keys are compared with the first version of `<=>`.
 That is, `a <=> (b, by)` means "compare `a` and `b` by the keys that `by` extracts".
 
 This is very convenient to implement `.cmp` itself.
@@ -645,7 +645,7 @@ OMIT_END
 Both `.str{::}` take only the way to print the elements: the map prints its keys `one` and `two` using the `{::}` given to `Maps#` when the map was created.
 
 Note how the assert methods take an `OrderHash[T]` and not a `T`: earlier we saw
-`.close:T` allowing us to turn `Order[T]` into `T`. The assert methods use `.close` to turn `expected` into a `T` and compare it with `this`.
+`.self:T` allowing us to turn `Order[T]` into `T`. The assert methods use `.self` to turn `expected` into a `T` and compare it with `this`.
 Taking an `OrderHash[T]` is again needed in the error messages: an `OrderHash[T]` possesses a `.str` method.
 
 ````
@@ -656,7 +656,7 @@ Persons: { #(age: Nat, name: Str): Person -> Person: OrderHash[Person]{'self
   .cmp p1,p2 -> p1.age <=> (p2.age) && {p1.name <=> (p2.name)};
   .hash        -> age.hash.hashWith(name.hash);
   .str         -> "Person[age="+age+", name="+name+"]";
-  .close->self;
+  .self->self;
   }
 }
 ````
@@ -751,17 +751,17 @@ The idea is that by providing an `OrderBy` for the elements, we can produce an
 `Order` for the collection.
 ```
 Order[T,E:*]: {
-  read .close: read T;
+  read .self: read T;
   read .cmp[K](by: OrderBy[imm E,K], t0: read T, t1: read T): Order;
 
   read .order[K](by: OrderBy[imm E,K]): read Order[T] -> {
-    .close -> this.close;
+    .self -> this.self;
     .cmp t0,t1 -> this.cmp(by,t0,t1);
   };
 }
 ````
-The order code above requires us to implement `.close` and `.cmp`, and implements method
-`.order(by)` that takes an `OrderBy` for the element and produces an `Order[T]` by delegating to the `.close` and `.cmp` methods we just defined.
+The order code above requires us to implement `.self` and `.cmp`, and implements method
+`.order(by)` that takes an `OrderBy` for the element and produces an `Order[T]` by delegating to the `.self` and `.cmp` methods we just defined.
 The core of this approach is that the outer `.cmp` takes an explicit `by` parameter, while the inner `.cmp` just has it, since it is captured in the object literal.
 
 For example, `Opt[E:*]` implements `Order[Opt[E],E]` (via `_Opt[E]`, via `DataType`).
@@ -769,7 +769,7 @@ That is, we can now understand much better the code of `Opt` shown before:
 ````
 Opt[E:*]: _Opt[E]{
   ...
-  .close->this; //shows the type system that T is just Opt[E]
+  .self->this; //shows the type system that T is just Opt[E]
 
   .cmp by, a, b -> a.match{
     .empty -> b.match{ .empty -> {::.eq}; .some _ -> {::.lt}; };
@@ -786,7 +786,7 @@ OrderHash[T,E:*]:Order[T,E],ToStr[E]{
   read .hash[K](by: OrderHashBy[imm E,K]): Nat;
 
   read .orderHash[K](by: OrderHashBy[imm E,K]): read OrderHash[T] -> {
-    .close -> this.close;
+    .self -> this.self;
     .cmp t0,t1 -> this.cmp(by,t0,t1);
     .hash -> this.hash by;
     .str  -> this.str by;
@@ -808,7 +808,7 @@ Opt[E:*]: _Opt[E]{
     .empty  -> 0;
     .some e -> 31.aluAddWrap(by#e.hash);
     };
-  .close->this;
+  .self->this;
 ````
 - We cannot conceptually define `.str` on an optional without arguments.
 `OrderHash[T,E:*]` implements `ToStr[E]`, guiding us to implement `.str by`
@@ -818,7 +818,7 @@ using the `by` argument to turn the optional content into a `ToStr`.
 guides us to implement `read .hash[K](by: OrderHashBy[imm E,K]): Nat`
 using the `by` argument to turn the optional content into an `OrderHash`, so that we can call `.hash` on it.
 - Finally, to enable all of this support we need to allow the needed type conversion.
-The line of code `.close->this;`
+The line of code `.self->this;`
 is the standard way to do this in Fearless.
 
 `List[E]`, `Map[K,E]` and `Opt[E]` implement `OrderHash[List[E],E]`, `OrderHash[Map[K,E],E]`, and `OrderHash[Opt[E],E]`.
@@ -918,7 +918,7 @@ Persons:{
 
       .str: Str -> "Person[age="+age+", name="+name+", cats="+(cats.size)+"]";
 
-      .close -> self;
+      .self -> self;
       }
   }
 
@@ -990,7 +990,7 @@ Points:{
       read .x: Nat -> x;
       read .y: Nat -> y;
       .cmp p0,p1 -> p0.x <=> (p1.x) && {p0.y <=> (p1.y)};
-      .close -> self;
+      .self -> self;
       }
   }
 KeyPoints:{
@@ -999,7 +999,7 @@ KeyPoints:{
       read .x: Nat -> x;
       read .y: Nat -> y;
       .cmp p0,p1 -> p0 <=> (p1, {::.x}.then{::.y});
-      .close -> self;
+      .self -> self;
       }
   }
 Cars:{
@@ -1414,7 +1414,7 @@ Persons:{
       .cmp p1,p2 -> p1.age <=> (p2.age) && {p1.name <=> (p2.name)};
       .hash: Nat -> age.hash.hashWith(name.hash);
       .str: Str -> "P"+name;
-      .close -> self;
+      .self -> self;
       }
   }
 Older:OrderBy[Person]{ p1,p2 -> p1.age <=> (p2.age) }

@@ -222,7 +222,7 @@ Block#
 ```
 Why are `Try#` and `sys.try#` different?
 Code like `a.info.isSome` followed by `a!` is very common: this way the code inside the `Try#` runs only once.
-Moreover, `Try#` and `sys.try#` can also hand some `iso` data to their function: `sys.try#(sys.iso.close, {s -> ...})` hands an `iso System` to the function.
+Moreover, `Try#` and `sys.try#` can also hand some `iso` data to their function: `sys.try#(sys.iso.self, {s -> ...})` hands an `iso System` to the function.
 An `iso` object can be used only once, so that function can be called only once.
 
 Earlier we used `myAction.run{ .ok v->Actions.ok(v); .info i-> Actions.info(i); }` to force the execution of an action and still get the action back.
@@ -287,7 +287,7 @@ Points: F[Nat,Nat,Point], FromInfo[Point] {
       .hash -> x.hash.hashWith(y.hash);
       .info -> Infos.map("x",x,  "y",y);
       .str -> "[" + x + ", " + y + "]";
-      .close->self; .imm->self;
+      .self->self; .imm->self;
       }}}
 ```
 
@@ -573,7 +573,7 @@ Directions: Enums[Direction]{
   }
 Direction: Enum[Direction]{
   .enums->Directions;
-  read .close->this; .id->{::};
+  read .self->this; .id->{::};
   }
 North: Direction{}
 East:  Direction{}
