@@ -168,7 +168,7 @@ PrintGame: {
 //File _tank_game/_rank_app.fear
 Test: Main {sys -> Block#
   .let out= {sys.out}
-  .let in= {sys.inputCursor# !.content!}
+  .let in= {sys.inputCursor# !}
   .let game= {mut ReadGame{in}.read}//ReadGame omitted for now
   .return{ mut PrintGame{out}.lines(50,game) }
   }

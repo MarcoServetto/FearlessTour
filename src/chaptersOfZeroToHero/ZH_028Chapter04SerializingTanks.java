@@ -42,7 +42,7 @@ In Chapter 3 we showed this code:
 //File _tank_game/_rank_app.fear
 Test: Main {sys -> Block#
   .let out= {sys.out}
-  .let in= {sys.inputCursor# !.content!}
+  .let in= {sys.inputCursor# !}
   .let game= {mut ReadGame{in}.read}
   .return{ mut PrintGame{out}.lines(50,game) }
   }
@@ -65,30 +65,25 @@ As you can see, the no-args `.read` method takes the text of the file, parses it
 You may be scratching your head about where this file comes from.
 We are not specifying an actual operation like read the file called `"input.txt"`. Where is this file coming from?
 It turns out that every single OS has ways to capture files intended as input, and 
-this is exactly what `sys.inputCursor# !.content!` is doing.
+this is exactly what `sys.inputCursor# !` is doing.
 The idea is that there can be many files intended as input, and more may be added at any time.
 This is the code of `CapInputCursor`.
 ````
 CapInputCursor: ToIso[CapInputCursor], WidenTo[CapInputCursor]{
-  mut #: mut Opt[mut CapInput];
-  mut .next: Void;
-  }
-CapInput: ToIso[CapInput], WidenTo[CapInput]{
-  mut .path: FsPath;
-  mut .content: mut Opt[mut CapInputCursorNode]; /// empty for a folder
+  mut #: mut Opt[mut CapInputCursorNode];
+  mut .next: mut CapInputCursor;
   }
 CapInputCursorNode: ToIso[CapInputCursorNode], WidenTo[CapInputCursorNode]{
-  mut .label: Str; /// best effort portable name to help debugging
+  mut .path: FsPath; /// where the file is
   mut .readStr(cleaner: F[Str, mut StrCleaner]): Str;
   mut .readUStr(cleaner: F[UStr, mut UStrCleaner]): UStr;
   mut .readBytes: List[Byte];
   mut .readImage(maxPixels: Nat): Image;
   }
 ````
-- `sys.inputCursor` is the capability to observe the files and folders intended as input.
-- `sys.inputCursor#` gets the first input.
-- `sys.inputCursor# !` extracts the actual `CapInput`, throwing an error if no input has been provided yet.
-- `.content!` extracts the `CapInputCursorNode` of a file, throwing an error if the input is a folder.
+- `sys.inputCursor` is the capability to observe the files intended as input.
+- `sys.inputCursor#` gets the first input node.
+- `sys.inputCursor# !` extracts the actual `CapInputCursorNode`, throwing an error if no input has been provided yet.
 - `this.in.readStr(StrCleaners.utf8OrElse{NotText})` reads the file and turns its bytes into a `Str` with the UTF-8 encoding.
 - When some bytes are not a valid character of a `Str`, the cleaner asks the `StrFixer` what to put in their place. `NotText` never answers: it throws an error.
 - The read adds the entries `line` and `col` to the info of that error, so the error says where the bad bytes are.
@@ -438,11 +433,11 @@ FakeNode: CapInputCursorNode{
   .iso -> Error.msg "unused";
   }
 Nodes:{ #(t: Str): mut CapInputCursorNode -> mut FakeNode{
-  .label -> "fake";
+  .path -> base.FsPaths.fromStr `Str:"/fake"`;
   .readStr _ -> t;
   } }
 BadNode:{ #: mut CapInputCursorNode -> mut FakeNode{
-  .label -> "bad";
+  .path -> base.FsPaths.fromStr `Str:"/bad"`;
   .readStr _ -> Error.msg "cannot read the file";
   } }
 ReadMap: {
