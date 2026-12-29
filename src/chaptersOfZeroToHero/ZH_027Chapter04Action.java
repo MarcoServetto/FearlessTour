@@ -287,7 +287,7 @@ Points: F[Nat,Nat,Point], FromInfo[Point] {
       .hash -> x.hash.hashWith(y.hash);
       .info -> Infos.map("x",x,  "y",y);
       .str -> "[" + x + ", " + y + "]";
-      .close->self; .imm->self;
+      .self->self; .imm->self;
       }}}
 ```
 
@@ -573,7 +573,7 @@ Directions: Enums[Direction]{
   }
 Direction: Enum[Direction]{
   .enums->Directions;
-  read .close->this; .id->{::};
+  read .self->this; .id->{::};
   }
 North: Direction{}
 East:  Direction{}
