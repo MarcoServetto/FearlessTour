@@ -74,7 +74,7 @@ CapInputCursor: ToIso[CapInputCursor], WidenTo[CapInputCursor]{
   mut .next: mut CapInputCursor;
   }
 CapInputCursorNode: ToIso[CapInputCursorNode], WidenTo[CapInputCursorNode]{
-  mut .label: Str; /// best effort portable name to help debugging
+  mut .path: FsPath; /// where the file is
   mut .readStr(cleaner: F[Str, mut StrCleaner]): Str;
   mut .readUStr(cleaner: F[UStr, mut UStrCleaner]): UStr;
   mut .readBytes: List[Byte];
@@ -433,11 +433,11 @@ FakeNode: CapInputCursorNode{
   .iso -> Error.msg "unused";
   }
 Nodes:{ #(t: Str): mut CapInputCursorNode -> mut FakeNode{
-  .label -> "fake";
+  .path -> base.FsPaths.fromStr `Str:"/fake"`;
   .readStr _ -> t;
   } }
 BadNode:{ #: mut CapInputCursorNode -> mut FakeNode{
-  .label -> "bad";
+  .path -> base.FsPaths.fromStr `Str:"/bad"`;
   .readStr _ -> Error.msg "cannot read the file";
   } }
 ReadMap: {
